@@ -1,0 +1,17 @@
+[package]
+name = "linkedflow-mirror"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+linkedflow = { path = "../linkedflow" }
+anyhow.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://linkedflow.dev/sitemap.xml

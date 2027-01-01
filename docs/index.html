@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LinkedFlow — The database for conversations</title>
+  <meta name="description" content="An embedded Rust database for any conversation you can tokenize. Search chats, meeting transcripts and agent sessions, fork at any message and load context within a token budget.">
+  <meta name="theme-color" content="#fbfbf8">
+  <link rel="canonical" href="https://linkedflow.dev/">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LinkedFlow">
+  <meta property="og:url" content="https://linkedflow.dev/">
+  <meta property="og:title" content="LinkedFlow — The database for conversations">
+  <meta property="og:description" content="Search the full history, branch from any message and load the context that fits your token budget.">
+  <meta property="og:image" content="https://linkedflow.dev/assets/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LinkedFlow. A customer conversation branches into a refund and an exchange.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="message" viewBox="0 0 24 24"><path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-5.5 3V7A3 3 0 0 1 6 4Z"/><path d="M8 9h8m-8 4h5"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M3 7h18l-4-4m4 14H3l4 4"/></symbol>
+    <symbol id="refund" viewBox="0 0 24 24"><path d="M3 9h12a6 6 0 0 1 0 12h-4M8 4 3 9l5 5"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-1h7"/></symbol>
+    <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 7.5v9m12-9c0 7-12 2-12 9"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><path d="M13.5 14a6 6 0 1 0-4-4l-7 7v4h4v-3h3v-2Z"/><circle cx="16" cy="7" r="1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h3"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast wrap">
+    <a href="#top" class="brand"><img src="logo.svg" width="153" height="30" alt="LinkedFlow"></a>
+    <button id="menu-button" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation"><svg class="icon"><use href="#menu"/></svg></button>
+    <nav id="nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#storage">Storage</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="tour.html" class="tour">Engine tour <svg class="icon"><use href="#external"/></svg></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div class="wrap intro">
+        <h1 id="headline">The database for <em>conversations.</em></h1>
+        <p>LinkedFlow stores any conversation you can tokenize. Search the history, branch anywhere, and load just the context you need.</p>
+        <a class="primary" href="#how">How it works <svg class="icon"><use href="#arrow"/></svg></a>
+      </div>
+      <figure class="example" aria-label="Two paths through a conversation. Select a step to read it.">
+        <div class="flow">
+          <svg class="traces" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+            <path class="wire" d="M-700 120H470C575 120 565 53 670 53H1700"/>
+            <path class="wire alt" d="M470 120C575 120 565 187 670 187H1700"/>
+          </svg>
+          <svg class="traces narrow" viewBox="0 0 340 310" preserveAspectRatio="none" aria-hidden="true">
+            <path class="wire" d="M-150 48H280C335 75 335 151 280 151H-150M235 146l-6 5 6 5M116 146l-6 5 6 5M108 43l6 5-6 5M226 43l6 5-6 5"/>
+            <path class="wire alt" d="M280 48C357 48 357 254 280 254H-150M235 249l-6 5 6 5M116 249l-6 5 6 5"/>
+          </svg>
+          <button class="event start" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#message"/></svg></span>Wrong size
+          </button>
+          <button class="event context" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#search"/></svg></span>Check stock
+          </button>
+          <button class="event fork" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#branch"/></svg></span>Fork here
+          </button>
+          <button class="event next" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#refund"/></svg></span>Offer refund
+          </button>
+          <button class="event end" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#card"/></svg></span>Money back
+          </button>
+          <button class="event alt next" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#swap"/></svg></span>Offer exchange
+          </button>
+          <button class="event alt end" aria-expanded="false" aria-controls="detail">
+            <span><svg class="icon"><use href="#check"/></svg></span>New pair
+          </button>
+          <div id="detail" role="status" hidden>
+            <strong></strong><p></p>
+            <button aria-label="Close event"><svg class="icon"><use href="#close"/></svg></button>
+          </div>
+        </div>
+        <figcaption>
+          <div class="cases" role="group" aria-label="Example conversation">
+            <button aria-pressed="true">Support chat</button>
+            <button aria-pressed="false">Team meeting</button>
+            <button aria-pressed="false">Agent session</button>
+          </div>
+          <noscript>A support chat with two possible replies, a refund or an exchange.</noscript>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap chapter" id="how">
+      <div>
+        <p class="label">How it works</p>
+        <h2>Keep the history.<br><em>Change the path.</em></h2>
+        <p class="lede">A long conversation can outgrow a model’s context window. The message that explains a decision might be thousands of turns back. LinkedFlow keeps the full history on disk so you can find that turn and continue from there.</p>
+        <a class="text-link" href="tour.html#history">Try inserting a missing message <svg class="icon"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="principles">
+        <details open>
+          <summary>Store a conversation</summary>
+          <p>LinkedFlow is an embedded Rust database. A session holds an ordered sequence of events. Each chat message, speaker turn, or tool result gets a stable ID. Attach the speaker, a timestamp, or a token count as metadata.</p>
+        </details>
+        <details>
+          <summary>Find a decision</summary>
+          <p>Search for an exact phrase or supply embeddings to find related ideas. Hybrid search combines both and favors recent matches. Filter by owner, organization, session, or metadata before ranking.</p>
+          <a class="text-link" href="tour.html#search">Explore search <svg class="icon"><use href="#arrow"/></svg></a>
+        </details>
+        <details>
+          <summary>Try a different reply</summary>
+          <p>Suppose a customer asked for a different size and the conversation ended in a refund. Fork just after the stock check to draft an exchange offer. The new session includes everything through that check. The original conversation stays intact.</p>
+        </details>
+        <details>
+          <summary>Set a token budget</summary>
+          <p>Store your tokenizer’s count in <code>meta.tokenCount</code>. If a count is missing, LinkedFlow estimates from the record size and flags it. Check the final prompt with your model’s tokenizer.</p>
+          <p>Ask for the latest messages that fit. LinkedFlow works backward from the newest event, stops at the first limit, and returns the messages in order. The default budget is 400,000 tokens, with limits of 4 MiB of decoded data and 2,048 events.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="wrap chapter" id="storage">
+      <div>
+        <p class="label">Storage</p>
+        <h2>Write once.<br><em>Branch freely.</em></h2>
+        <p class="lede">Each fork shares the earlier messages and their search indexes. LinkedFlow writes only the new replies. If a message arrives late, the engine inserts it in the right place and indexes just that message.</p>
+        <a class="text-link" href="tour.html#storage">Inspect the files on disk <svg class="icon"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="model">
+        <h3>How many messages go on disk?</h3>
+        <p>Start with 1,000 messages. Add 10 new messages to each fork.</p>
+        <label for="forks">Number of forks <output id="count" for="forks">4</output></label>
+        <input type="range" id="forks" min="1" max="20" value="4" disabled>
+        <div class="comparison" aria-live="polite" aria-atomic="true">
+          <div>Copy the full history <span id="copied">5,040</span></div>
+          <div>LinkedFlow <span id="shared">1,040</span></div>
+        </div>
+        <p class="note">This example counts message bodies. Indexes and branch references also use disk space.</p>
+      </div>
+      <div class="mechanics">
+        <div>
+          <h3>Write in sequence</h3>
+          <p>LinkedFlow appends messages to files in independently compressed blocks. Concurrent writes can share the cost of a single disk sync.</p>
+        </div>
+        <div>
+          <h3>Search the index</h3>
+          <p>A separate catalog holds word positions and compact 8-bit vectors. It can rank matches while older transcripts stay compressed, even in object storage.</p>
+        </div>
+        <div>
+          <h3>Read what fits</h3>
+          <p>The catalog tracks token counts and file offsets. The engine selects a context window first, then fetches just the compressed blocks that hold those messages.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap chapter" id="benchmarks">
+      <div>
+        <p class="label">Benchmarks</p>
+        <h2>Measure it <em>locally.</em></h2>
+        <p class="lede">How long does a single message take to save? How many can you import per second? Try the same workload with different batch sizes on the disk you plan to use.</p>
+      </div>
+      <div class="results">
+        <table aria-label="Benchmark workloads">
+          <thead><tr><th scope="col">Workload</th><th scope="col">Measure</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Live chat</th><td>Write p95</td></tr>
+            <tr><th scope="row">Bulk import</th><td>Events / sec</td></tr>
+            <tr><th scope="row">Search</th><td>Latency &amp; recall</td></tr>
+          </tbody>
+        </table>
+        <details>
+          <summary>Single writes and batches</summary>
+          <p>From the project root, run four writers with 4,096 synthetic events and supplied vectors. Compare the time to acknowledge a write with the number of events saved per second. Each run starts with an empty store.</p>
+          <pre><code>cargo build --release --locked -p linkedflow-bench --bin ingest
+target/release/ingest 4096 4 1 1 vectors
+target/release/ingest 4096 4 64 1 vectors</code></pre>
+        </details>
+        <details>
+          <summary>Search while messages arrive</summary>
+          <p>Run four readers alongside four writers with background keyword packing. Then measure search separately. Compare the top ten results from a limited vector scan with an exhaustive scan to see how much recall you trade for speed.</p>
+          <pre><code>cargo build --release --locked -p linkedflow-bench --bin mixed --bin search
+target/release/mixed 10 4 4 1 1 8192 pack
+target/release/search 100000 vectors</code></pre>
+        </details>
+        <details>
+          <summary>Disk and memory use</summary>
+          <p>Replay conversations from <a class="text-link" href="https://huggingface.co/datasets/OpenAssistant/oasst1">OpenAssistant</a> with the instructions in <code>docs/benchmarks.md</code>. The local report separates the catalog from the transcript files and records peak memory during each phase. Compare allocated bytes before and after compaction with the original UTF-8 text size.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="wrap chapter" id="quickstart">
+      <div>
+        <p class="label">Quickstart</p>
+        <h2>Try it <em>locally.</em></h2>
+        <p class="lede">From a source checkout, install the CLI with Rust 1.98 or later and a C toolchain. Save a message, find it, then load up to 8,192 tokens from a new branch.</p>
+        <a class="text-link" href="tour.html">Explore the engine <svg class="icon"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="snippet">
+        <div class="toolbar"><span>Terminal</span><button id="copy-command"><svg class="icon"><use href="#copy"/></svg><span>Copy</span></button></div>
+        <pre><code id="commands"><span class="comment"># Install from the project root</span>
+cargo install --locked --path crates/linkedflow
+
+<span class="comment"># Start a session in a fresh directory</span>
+db=<span class="string">"$(mktemp -d)/chat.lfdb"</span>
+lf "$db" init
+sid=$(lf "$db" new <span class="string">"Shoe return"</span>)
+
+<span class="comment"># Record an event, find it, and fork</span>
+msg=<span class="string">'{"kind":"user","body":"I need a larger size"}'</span>
+event=$(echo "$msg" | lf "$db" append "$sid")
+lf "$db" search <span class="string">"larger size"</span>
+fork=$(lf "$db" fork "$event" <span class="string">"Offer exchange"</span>)
+lf "$db" context "$fork" 8192</code></pre>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="logo.svg" width="131" height="26" loading="lazy" alt="LinkedFlow"></a>
+    <span>MIT License</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

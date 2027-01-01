@@ -1,0 +1,17 @@
+[package]
+name = "linkedflow-bench"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+linkedflow = { path = "../linkedflow" }
+anyhow.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+tempfile.workspace = true
+blake3 = "1"
+
+[lints]
+workspace = true

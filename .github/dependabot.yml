@@ -1,0 +1,19 @@
+# Few pull requests, since each one is a CI run. Actions come monthly, in one pull request, and
+# the week's wait lets a hijacked release be found first. Crates and npm packages get security
+# updates only (0 turns off the others): they are raised by hand, with the tests that need
+# a server or a model run locally.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ['*'] } }
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0

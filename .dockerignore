@@ -1,0 +1,9 @@
+*
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!crates
+crates/**
+!crates/*/Cargo.toml
+!crates/*/README.md
+!crates/**/*.rs

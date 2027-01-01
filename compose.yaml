@@ -1,0 +1,39 @@
+name: linkedflow-rust
+services:
+  engine:
+    image: linkedflow-engine:local
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "linkedflow-server", "ready"]
+      interval: 10s
+      start_period: 20s
+      timeout: 5s
+      retries: 3
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:${LF_PORT:-7484}:7484"]
+    environment:
+      LF_REQUIRE_EXISTING: ${LF_REQUIRE_EXISTING:-false}
+      LF_EXPECTED_STORE_ID:
+      LF_DATA: ${LF_VOLUME_PATH:-/store}
+      LF_TOKEN: ${LF_TOKEN:?Set LF_TOKEN}
+      LF_READ_TOKEN: ${LF_READ_TOKEN:-}
+      LF_COLD_CACHE_MIB: ${LF_COLD_CACHE_MIB:-16}
+      LF_DEFER_TEXT_INDEX: ${LF_DEFER_TEXT_INDEX:-false}
+      LF_EMBED_MODEL: ${LF_EMBED_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      LF_CACHE_MIB: ${LF_CACHE_MIB:-32}
+      LF_SKETCH_CACHE_MIB: ${LF_SKETCH_CACHE_MIB:-32}
+      LF_SEGMENT_MIB: ${LF_SEGMENT_MIB:-32}
+      LF_HOT_HOURS: ${LF_HOT_HOURS:-24}
+      LF_BUCKET: ${LF_BUCKET:-}
+      LF_ENDPOINT: ${LF_ENDPOINT:-}
+      AWS_REGION: ${LF_AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${LF_AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${LF_AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${LF_AWS_SESSION_TOKEN:-}
+    volumes: ["engine-data:/store"]
+volumes:
+  engine-data:

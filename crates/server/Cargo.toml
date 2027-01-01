@@ -1,0 +1,37 @@
+[package]
+name = "linkedflow-server"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[features]
+s3 = ["dep:object_store"]
+
+[dependencies]
+linkedflow = { path="../linkedflow" }
+anyhow.workspace = true
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+axum = "0.8"
+# axum::serve has no limit on time or connections, so listen.rs drives the
+# HTTP library below it, in the version axum brings.
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["http1", "server-graceful", "service", "tokio"] }
+tokio = { version="1",features=["rt-multi-thread","macros","net","sync","time","signal"] }
+tokio-stream = "0.1"
+reqwest = {version="0.13",default-features=false,features=["json"]}
+async-stream = "0.3"
+subtle = "2"
+blake3 = "1"
+flate2 = "1"
+tower-http = { version = "0.6", features = ["compression-gzip"] }
+object_store = { version = "0.14.3",default-features=false,features=["aws"],optional=true }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { version="1", features=["io-util", "test-util"] }
+
+[lints]
+workspace = true

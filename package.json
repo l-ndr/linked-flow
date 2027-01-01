@@ -1,0 +1,38 @@
+{
+  "name": "linkedflow-tools",
+  "version": "0.1.0",
+  "private": true,
+  "files": [],
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "db": "node tools/client/cli.ts",
+    "local": "node tools/adapters/local.ts",
+    "mirror": "node --disable-warning=ExperimentalWarning tools/adapters/mirror.mjs",
+    "check": "tsc && prettier --check tools",
+    "test": "node --test tools/test/*.test.ts",
+    "test:local": "node tools/test/smoke/local.mjs",
+    "test:engine": "node tools/test/smoke/engine.ts",
+    "test:cloud": "node tools/test/smoke/cloud.ts",
+    "test:mirror": "node --disable-warning=ExperimentalWarning tools/test/smoke/mirror.mjs",
+    "test:tour": "node tools/test/smoke/tour.mjs"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "session-foundry": "0.6.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 115,
+    "trailingComma": "es5"
+  }
+}

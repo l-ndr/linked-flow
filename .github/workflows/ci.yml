@@ -1,0 +1,66 @@
+# The checks of what a change touches: the Rust workspace (format, lints, tests) and the Node
+# tools (types, format and unit tests).
+#
+# It is one Linux job with one cache, so that a pull request has its answer in minutes. A
+# change to the documents alone runs nothing in it, and a merge runs only to refill the
+# caches that pull requests read. Start it by hand for macOS. The tests that need
+# release binaries, a model or a browser (npm run test:*) are run by hand, before a release.
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+    paths: [Cargo.lock, package-lock.json, .github/workflows/ci.yml]
+  workflow_dispatch:
+    inputs:
+      system:
+        description: The system to check
+        type: choice
+        options: [ubuntu-latest, macos-latest]
+        default: ubuntu-latest
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  test:
+    # Keep this check name stable so branch rules can require it.
+    name: CI passed
+    runs-on: ${{ inputs.system || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      # A pull request is checked out as its merge, so the first parent is what it would land on.
+      - name: What changed
+        id: changed
+        run: |
+          # Everything when started by hand or refilling the caches.
+          rust=true node=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            grep -qE '^crates/|^Cargo\.(toml|lock)$|^\.github/workflows/ci\.yml$' <<< "$files" || rust=false
+            grep -qE '^tools/|^package(-lock)?\.json$|^tsconfig\.json$|^\.github/workflows/ci\.yml$' <<< "$files" || node=false
+          fi
+          printf 'rust=%s\nnode=%s\n' $rust $node | tee -a "$GITHUB_OUTPUT"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.changed.outputs.rust == 'true'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Format, lints and tests of the Rust workspace
+        if: steps.changed.outputs.rust == 'true'
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
+          cargo test --locked --workspace --all-features
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changed.outputs.node == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Types, format and tests of the Node tools
+        if: steps.changed.outputs.node == 'true'
+        run: npm ci && npm run check && npm test

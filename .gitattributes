@@ -1,0 +1,2 @@
+# Text files have LF line endings on every system: the shell scripts and the fixtures need them.
+* text=auto eol=lf

@@ -1,0 +1,3 @@
+{"kind":"user","body":"Investigate the retry logic","state":"running","meta":{"project":"demo"}}
+{"kind":"tool_result","body":{"output":"Two duplicate requests during a timeout"},"state":"running"}
+{"kind":"assistant","body":"Do you want to retry with the same request ID?","state":"waiting"}

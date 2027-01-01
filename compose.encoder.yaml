@@ -1,0 +1,22 @@
+services:
+  encoder:
+    build: ./embeddings
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:7486/ready', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  engine:
+    depends_on:
+      encoder:
+        condition: service_healthy
+    environment:
+      LF_EMBED_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      LF_EMBED_URL: http://encoder:7486/v1/embeddings

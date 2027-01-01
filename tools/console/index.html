@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinkedFlow · Sessions</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside>
+      <header>
+        <svg width="30" height="30" aria-hidden="true" viewBox="0 0 96 96">
+          <path
+            fill="#ffa680"
+            d="M7.8 38C7.8 40.06 7.99 42.01 8.36 43.82C8.73 45.63 9.28 47.31 9.97 48.85C10.66 50.39 11.48 51.78 12.4 53.05C13.32 54.31 14.34 55.44 15.44 56.47C16.55 57.49 17.56 58.61 18.67 59.85C19.78 61.08 21 62.42 22.43 63.66C23.86 64.89 25.5 66.01 27.3 66.79C29.09 67.57 31.03 68 33 68L33 50C31.72 50 30.57 50.24 29.43 50.63C28.3 51.02 27.18 51.56 26.04 52C24.89 52.44 23.71 52.77 22.61 52.77C21.52 52.78 20.52 52.44 19.81 51.78C19.09 51.12 18.5 50.33 18.03 49.43C17.56 48.52 17.2 47.5 16.94 46.37C16.67 45.23 16.49 43.98 16.38 42.6C16.26 41.21 16.2 39.69 16.2 38Z"
+          />
+          <path
+            fill="#ffa680"
+            d="M33 50C37.94 50 41.06 55.6 46 55.6C50.94 55.6 54.06 50 59 50C63.94 50 67.06 55.6 72 55.6C76.94 55.6 80.06 50 85 50A9 9 0 0 1 85 68C80.06 68 76.94 62.4 72 62.4C67.06 62.4 63.94 68 59 68C54.06 68 50.94 62.4 46 62.4C41.06 62.4 37.94 68 33 68A9 9 0 0 1 33 50Z"
+          />
+          <path
+            fill="currentColor"
+            d="M11 4C15.94 4 19.06 9.6 24 9.6C28.94 9.6 32.06 4 37 4C41.94 4 45.06 9.6 50 9.6C54.94 9.6 58.06 4 63 4A9 9 0 0 1 63 22C58.06 22 54.94 16.4 50 16.4C45.06 16.4 41.94 22 37 22C32.06 22 28.94 16.4 24 16.4C19.06 16.4 15.94 22 11 22A9 9 0 0 1 11 4ZM11 27C15.94 27 19.06 32.6 24 32.6C28.94 32.6 32.06 27 37 27C41.94 27 45.06 32.6 50 32.6C54.94 32.6 58.06 27 63 27A9 9 0 0 1 63 45C58.06 45 54.94 39.4 50 39.4C45.06 39.4 41.94 45 37 45C32.06 45 28.94 39.4 24 39.4C19.06 39.4 15.94 45 11 45A9 9 0 0 1 11 27ZM11 73C15.94 73 19.06 78.6 24 78.6C28.94 78.6 32.06 73 37 73C41.94 73 45.06 78.6 50 78.6C54.94 78.6 58.06 73 63 73A9 9 0 0 1 63 91C58.06 91 54.94 85.4 50 85.4C45.06 85.4 41.94 91 37 91C32.06 91 28.94 85.4 24 85.4C19.06 85.4 15.94 91 11 91A9 9 0 0 1 11 73Z"
+          /></svg
+        >LinkedFlow<button id="new" aria-label="New session">＋ New</button>
+      </header>
+      <form id="find">
+        <input
+          id="q"
+          type="search"
+          aria-label="Search"
+          placeholder="Search transcripts and titles"
+          maxlength="512"
+        />
+        <label id="retrieval"
+          >Search by
+          <select id="mode">
+            <option value="auto">Automatic</option>
+            <option value="semantic">Meaning</option>
+            <option value="keyword">Keywords</option>
+            <option value="hybrid">Meaning + keywords</option>
+          </select>
+        </label>
+        <label id="date" hidden>Before <input id="before" type="date" /></label>
+      </form>
+      <nav><button id="all" class="selected">Recent</button><button id="waiting">Needs input</button></nav>
+      <div id="list"></div>
+      <footer>
+        <i></i><span id="sync">Connecting…</span><button id="back" hidden>Back</button
+        ><button id="more" hidden>Older →</button>
+      </footer>
+    </aside>
+    <main>
+      <section id="intro">
+        <h1>Choose a session</h1>
+        <p>Start a new session or import a Codex or Claude transcript with the CLI.</p>
+      </section>
+      <section id="detail" hidden>
+        <header>
+          <button id="mobile">←</button>
+          <div>
+            <div id="label"></div>
+            <h1 id="title"></h1>
+          </div>
+          <button id="copy" title="Copy session ID"></button>
+          <button id="tip">Latest ↓</button>
+        </header>
+        <div id="feed"><div id="history"></div></div>
+        <footer id="follow"></footer>
+      </section>
+    </main>
+    <dialog>
+      <form id="create">
+        <h2></h2>
+        <input maxlength="300" id="name" placeholder="Session title" required />
+        <p></p>
+        <button type="button" id="cancel">Cancel</button><button id="save">Create session</button>
+      </form>
+    </dialog>
+    <output hidden></output>
+    <script src="/app.js"></script>
+  </body>
+</html>

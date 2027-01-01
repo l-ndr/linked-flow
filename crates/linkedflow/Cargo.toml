@@ -1,0 +1,37 @@
+[package]
+name = "linkedflow"
+default-run = "linkedflow"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+description = "Embedded session database and CLI with revisioned forks, keyword search and vector search"
+repository = "https://github.com/l-ndr/linked-flow"
+license = "MIT"
+readme = "README.md"
+keywords = ["database", "event-log", "agents", "embeddings", "search"]
+categories = ["database-implementations", "command-line-utilities"]
+include = ["/src/**/*.rs", "/README.md", "/LICENSE"]
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+# Preserve indexed numeric values when a stored JSON field is read or patched.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+uuid.workspace = true
+redb = "5"
+chrono.workspace = true
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+zstd = { version = "0.13", default-features = false }
+blake3 = "1"
+crc32fast = "1"
+thiserror = "2"
+parking_lot = "0.12"
+lru = { version = "0.18", default-features = false }
+tempfile.workspace = true
+roaring = "0.11"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", features = ["fs"] }
+
+[lints]
+workspace = true
