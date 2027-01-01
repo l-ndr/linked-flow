@@ -4,7 +4,7 @@ An embedded Rust database for conversations. Store immutable event bodies, patch
 
 ## Command line
 
-With Rust 1.98+ and a C toolchain, run `cargo install --locked --git https://github.com/l-ndr/linked-flow linkedflow`. The crate installs both `linkedflow` and `lf`. Select `--bin linkedflow` if you need to keep an existing `lf` command.
+With Rust 1.98+ and a C toolchain, run `cargo install --locked linkedflow`. The crate installs both `linkedflow` and `lf`. Select `--bin linkedflow` if you need to keep an existing `lf` command.
 
 ```sh
 lf work.lfdb init
