@@ -14,7 +14,7 @@ case "$out" in -*) out=./$out ;; esac
     fail 'Run from the repository root with real directories for docs and docs/assets.'
 
 set -- docs/index.html docs/logo.svg docs/tour.html docs/robots.txt docs/sitemap.xml \
-    docs/assets/icon.svg docs/assets/share.png docs/assets/site.css docs/assets/site.js \
+    docs/assets/icon.svg docs/assets/share.png docs/assets/site.css docs/assets/site.js docs/assets/tour.js \
     docs/assets/dm-sans.woff2 docs/assets/dm-sans-OFL.txt \
     docs/assets/newsreader.woff2 docs/assets/newsreader-OFL.txt \
     docs/assets/plex-mono.woff2 docs/assets/plex-mono-OFL.txt

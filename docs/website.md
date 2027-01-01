@@ -16,7 +16,8 @@ will be public, even when the source repository is private.
 
 The site has no build step or third-party requests. The [packaging script](../scripts/package-site.sh)
 lists each file that goes public, including the fonts and their licenses. Add new assets
-there explicitly. Keep the social preview at `docs/assets/share.png` in sync with the headline.
+there explicitly. Each page's content security policy runs only scripts from `docs/assets`,
+so an inline one is blocked. Keep the social preview at `docs/assets/share.png` in sync with the headline.
 
 When moving repositories, keep the listed files, packaging script and
 [workflow](../.github/workflows/pages.yml) at the same paths on `main`. A website-only
@@ -40,6 +41,9 @@ signed-out browser. Use the website repository's owner for `OWNER` below.
    `185.199.110.153` and `185.199.111.153`. Set `www` to a `CNAME` for `OWNER.github.io`.
 5. Once GitHub issues the certificate, enable **Enforce HTTPS**. Check that
    `https://www.linkedflow.dev/tour.html` redirects to `https://linkedflow.dev/tour.html`.
+6. The domain sends no mail. Keep the `TXT` records that say so, `v=spf1 -all` at `@`,
+   `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` at `_dmarc` and `v=DKIM1; p=` at `*._domainkey`.
+   Keep the `CAA` record for `letsencrypt.org`, which issues GitHub's certificates, and DNSSEC on.
 
 ## Cloudflare Pages
 

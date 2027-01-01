@@ -10,6 +10,7 @@ try {
     page.setDefaultTimeout(3500);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('request', (r) => {
       if (!r.url().startsWith('file:')) errors.push(r.url());
     });
