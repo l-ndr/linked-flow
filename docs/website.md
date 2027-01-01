@@ -21,9 +21,7 @@ so an inline one is blocked. Keep the social preview at `docs/assets/share.png` 
 
 When moving repositories, keep the listed files, packaging script and
 [workflow](../.github/workflows/pages.yml) at the same paths on `main`. A website-only
-repository needs just those files. The quickstart assumes readers already have a checkout
-of the engine. Once the engine is public, add a source link there and check it in a
-signed-out browser. Use the website repository's owner for `OWNER` below.
+repository needs just those files. Use the website repository's owner for `OWNER` below.
 
 ## GitHub Pages with Cloudflare DNS
 

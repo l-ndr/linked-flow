@@ -52,6 +52,7 @@
       <a href="#benchmarks">Benchmarks</a>
       <a href="#quickstart">Quickstart</a>
       <a href="tour.html" class="tour">Engine tour <svg class="icon"><use href="#external"/></svg></a>
+      <a href="https://github.com/l-ndr/linked-flow">GitHub</a>
     </nav>
   </header>
   <main id="main">
@@ -211,13 +212,13 @@ target/release/search 100000 vectors</code></pre>
       <div>
         <p class="label">Quickstart</p>
         <h2>Try it <em>locally.</em></h2>
-        <p class="lede">From a source checkout, install the CLI with Rust 1.98 or later and a C toolchain. Save a message, find it, then load up to 8,192 tokens from a new branch.</p>
+        <p class="lede">Install the CLI with Rust 1.98 or later and a C toolchain. Save a message, find it, then load up to 8,192 tokens from a new branch.</p>
         <a class="text-link" href="tour.html">Explore the engine <svg class="icon"><use href="#arrow"/></svg></a>
       </div>
       <div class="snippet">
         <div class="toolbar"><span>Terminal</span><button id="copy-command"><svg class="icon"><use href="#copy"/></svg><span>Copy</span></button></div>
-        <pre><code id="commands"><span class="comment"># Install from the project root</span>
-cargo install --locked --path crates/linkedflow
+        <pre><code id="commands"><span class="comment"># Install the command</span>
+cargo install --locked linkedflow
 
 <span class="comment"># Start a session in a fresh directory</span>
 db=<span class="string">"$(mktemp -d)/chat.lfdb"</span>

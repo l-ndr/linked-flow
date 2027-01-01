@@ -13,12 +13,12 @@ The [Rust package](crates/linkedflow) contains the library and two names for the
 Use Rust 1.98 or newer and a C toolchain, with Cargo’s binary directory on your `PATH`. Linux and macOS are tested. Windows is untested.
 
 ```sh
-cargo install --locked --git https://github.com/l-ndr/linked-flow linkedflow
+cargo install --locked linkedflow
 lf --version
 linkedflow --help
 ```
 
-If another program already uses `lf`, add `--bin linkedflow` to the install command. From a checkout, use `cargo install --locked --path crates/linkedflow`, or try the command without installing it: `cargo run --locked --release -p linkedflow --bin lf -- --help`. [Releasing](docs/releasing.md#user-installation) covers the other ways to install.
+If another program already uses `lf`, add `--bin linkedflow` to the install command. For the latest `main`, use `cargo install --locked --git https://github.com/l-ndr/linked-flow linkedflow`. From a checkout, use `cargo install --locked --path crates/linkedflow`, or try the command without installing it: `cargo run --locked --release -p linkedflow --bin lf -- --help`. [Releasing](docs/releasing.md#user-installation) covers the other ways to install.
 
 ## Try a session
 
@@ -74,7 +74,7 @@ uv run --offline --python 3.12 embeddings/encoder.py --local "$db" "how do we pr
 
 ## Embed in Rust
 
-Run `cargo add linkedflow --git https://github.com/l-ndr/linked-flow` in your application’s directory.
+Run `cargo add linkedflow` in your application’s directory.
 
 ```rust
 use linkedflow::{Engine, Search};
