@@ -215,6 +215,42 @@
       .blocks button:hover { outline: 2px solid var(--wire); outline-offset: 2px; }
       .blocks .icon { width: 27px; height: 27px; stroke-width: 1.5; margin-bottom: 10px; }
       .blocks small { font: 500 13px var(--mono); }
+
+      /* Below each example: how the engine does it, with a link to the code. */
+      .deep { padding: 46px 0 8px; }
+      .deep + .deep { padding-top: 38px; }
+      .deep > p, .pair p { margin-top: 9px; max-width: 690px; }
+      .wide .deep { display: none; }
+      .steps {
+        list-style: none; counter-reset: step; margin: 28px 0 0; padding: 0;
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 5%;
+      }
+      .steps li { counter-increment: step; border-top: 1px solid var(--rule); padding-top: 17px; }
+      .steps li::before { content: counter(step, decimal-leading-zero); font: 500 12px var(--mono); color: var(--highlight); }
+      .steps h3 { font-size: 18px; margin-top: 7px; }
+      .steps p { margin-top: 7px; font-size: 15px; line-height: 1.62; }
+      .source { display: inline-block; margin-top: 9px; font: 500 12px/1.5 var(--mono); color: var(--green); overflow-wrap: anywhere; }
+      .source:hover, .guide:hover { text-decoration: underline; text-underline-offset: 4px; }
+      .guide { color: var(--green); font-weight: 590; }
+      .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 38px 7%; }
+      .pair > *, .pair pre { min-width: 0; }
+      .ledger { margin-top: 20px; text-align: left; }
+      .ledger :is(th, td) { padding: 11px 16px 11px 0; font-size: 15px; line-height: 1.5; vertical-align: top; }
+      .ledger :is(th, td):last-child { padding-right: 0; }
+      .ledger thead th { padding-top: 0; font: 500 11.5px/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+      .ledger tbody th { font-weight: 560; }
+      .ledger td { color: var(--mute); font-weight: 450; }
+      .ledger code { color: var(--ink); overflow-wrap: anywhere; }
+      .ledger + p { margin-top: 18px; }
+      .choices { display: flex; flex-wrap: wrap; gap: 9px; padding: 24px 0; }
+      .choices button { height: 37px; padding: 0 15px; font-size: 14px; border-radius: 19px; border: 1px solid var(--rule); }
+      .choices button:hover { background: var(--soft); }
+      .choices button[aria-pressed="true"] { background: var(--active); color: var(--active-ink); border-color: var(--active); }
+      .pattern { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px 6%; padding: 30px 0 34px; border-top: 1px solid var(--rule); }
+      .pattern h3 { font-size: 16px; margin-top: 20px; }
+      .pattern p { margin-top: 6px; font-size: 15px; line-height: 1.62; }
+      .pattern pre { margin: 0; font-size: 12px; overflow-x: auto; white-space: pre; }
+      .hit .why { font: 500 12px/1.6 var(--mono); }
       details { margin-top: 18px; border: 0; }
       summary { color: var(--green); font-size: 17px; letter-spacing: -.02em; padding: 12px 0 0; }
       details[open] { padding-bottom: 0; }
@@ -240,6 +276,7 @@
         .facts { justify-content: start; padding-left: 40px; gap: 38px; }
         .nodes { inset-inline: 0; }
         .study { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+        .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .blocks button { padding: 15px; }
         pre { padding: 14px; font-size: 12px; }
       }
@@ -274,6 +311,12 @@
         .key { font-size: 10px; }
         .below { font-size: 13px; }
         .study { display: block; }
+        .deep { padding-top: 34px; }
+        .steps, .pair, .pattern { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+        .choices { gap: 7px; }
+        .choices button { height: 35px; padding: 0 12px; font-size: 13px; }
+        .ledger :is(th, td) { font-size: 14px; padding-right: 11px; }
+        .ledger th code { font-size: 11.5px; overflow-wrap: normal; }
         .study > .canvas { padding: 24px 0; }
         .sidebar { padding: 24px 0; border-left: 0; border-top: 1px solid var(--rule); }
         .row { gap: 7px; flex-wrap: wrap; }
@@ -307,6 +350,7 @@
           <a href="#history">History</a>
           <a href="#search">Search</a>
           <a href="#storage">On disk</a>
+          <a href="#patterns">Patterns</a>
         </nav>
         <div class="tools">
           <button id="notes" aria-label="Design notes">
@@ -322,7 +366,7 @@
       <section id="architecture">
         <div class="stage-intro">
           <div>
-            <p class="label">01 / 04 &nbsp; Engine tour</p>
+            <p class="label">01 / 05 &nbsp; Engine tour</p>
             <h1>Inside <em>LinkedFlow.</em></h1>
             <p>Trace a message from a write to disk or follow a search back to the conversation.</p>
           </div>
@@ -369,6 +413,101 @@
             </div>
           </div>
         </div>
+        <div class="deep" data-path="write">
+          <h2>A write, step by step</h2>
+          <p>
+            Every write takes this path, whether it appends one message, inserts a late one or creates a fork.
+            A fork or a metadata edit has no body, so it skips the third step.
+          </p>
+          <ol class="steps">
+            <li>
+              <h3>Check the request</h3>
+              <p>An append carries 1 to 100 events, up to 4 MiB, and the last event the caller knows of. If another writer got there first, the command fails with a conflict and changes nothing. An exact retry returns <code>replay: true</code>.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/session.rs">session.rs</a>
+            </li>
+            <li>
+              <h3>Share a commit</h3>
+              <p>An idle writer starts at once. When writers compete, the next group waits up to 250 µs, or until it has 8 commands or 128 KiB, then shares one disk sync. A conflict in one command leaves the others alone.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage/group.rs">storage/group.rs</a>
+            </li>
+            <li>
+              <h3>Compress the bodies</h3>
+              <p>Bodies go into Zstandard frames that aim for 128 KiB of raw data. Single messages written in the same commit can share a frame of up to 8 KiB, which saves a header and compresses better.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage/log.rs">storage/log.rs</a>
+            </li>
+            <li>
+              <h3>Fill in the catalog</h3>
+              <p>One transaction adds the event record, its metadata, the new session order, the keyword lists and any vector. An event of kind <code>message</code>, <code>user</code> or <code>assistant</code> without a vector joins the embedding queue.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/session.rs">session.rs</a>
+            </li>
+            <li>
+              <h3>Sync, then publish</h3>
+              <p>The frames reach the disk first. The catalog transaction commits last and records where the segment now ends. Until that commit, no reader can see any of it.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/engine.rs">engine.rs</a>
+            </li>
+            <li>
+              <h3>Record the change</h3>
+              <p>Each write leaves one change under a cursor that only grows. A reader that stopped asks for everything after its last cursor. The optional server wakes its subscribers after the commit.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/read.rs">read.rs</a>
+            </li>
+          </ol>
+        </div>
+        <div class="deep" data-path="read" hidden>
+          <h2>A search, step by step</h2>
+          <p>
+            Ranking uses the catalog alone. The transcripts stay compressed, and can even sit in object storage,
+            until you open a result.
+          </p>
+          <ol class="steps">
+            <li>
+              <h3>Take a snapshot</h3>
+              <p>The whole search reads one committed version of the catalog, while writers carry on. If an import left text waiting to be indexed, a keyword search indexes it first.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/indexing.rs">search/indexing.rs</a>
+            </li>
+            <li>
+              <h3>Narrow the scope</h3>
+              <p>Organization and owner select sessions, and each session is a few ranges of event numbers. Each simple metadata value has a bitmap for each block of 65,536 events. The engine intersects them before it ranks anything.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/filter.rs">search/filter.rs</a>
+            </li>
+            <li>
+              <h3>Match the words</h3>
+              <p>All words must match, and a quoted phrase must keep its order. Lists are read newest first. The search can stop once older ones cannot improve on the newest 1,024 matches.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search.rs">search.rs</a>
+            </li>
+            <li>
+              <h3>Compare the vectors</h3>
+              <p>By default every eligible vector is scored and the best 1,024 stay. Set <code>vectorCandidates</code> to shortlist by sign bits first, which is faster and can miss matches.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/vector.rs">search/vector.rs</a>
+            </li>
+            <li>
+              <h3>Combine the ranks</h3>
+              <p>Each event adds up its rank in both lists, then gets a boost for being recent. A session takes the best score among its events, or the score of a matching title.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search.rs">search.rs</a>
+            </li>
+            <li>
+              <h3>Open a result</h3>
+              <p>Search returns IDs, scores and short previews. Asking for an event reads one frame, checks it and takes out the body. Neighbors in the same frame need no second read.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/read.rs">read.rs</a>
+            </li>
+          </ol>
+        </div>
+        <div class="deep">
+          <h2>Four parts, four rules</h2>
+          <p>
+            A conversation changes in different ways at different speeds. Keeping the parts separate means an edit to one
+            leaves the others alone.
+          </p>
+          <table class="ledger" aria-label="What can change in each part">
+              <thead><tr><th scope="col">Part</th><th scope="col">What can change</th><th scope="col">What an edit costs</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Content store</th><td>Nothing. A body is written once.</td><td>A correction is a new event or a metadata edit.</td></tr>
+                <tr><th scope="row">Metadata</th><td>Any field but the author, with its own revision.</td><td>The filters and words of that event. Every fork sees the edit.</td></tr>
+                <tr><th scope="row">Session graph</th><td>The order, as a new revision.</td><td>A few small tree nodes. Older revisions stay readable.</td></tr>
+                <tr><th scope="row">Search index</th><td>Entries are added, then packed.</td><td>Packing rewrites keyword lists in the background and never reads a transcript.</td></tr>
+              </tbody>
+            </table>
+          <p>Read on in the <a class="guide" href="https://github.com/l-ndr/linked-flow/blob/main/docs/engine.md">engine guide</a>.</p>
+        </div>
         <div class="below">
           <span><span data-icon="info"></span>Embedded engine · Interactive example</span
           ><a class="more" href="#history">Explore session history <span data-icon="arrow"></span></a>
@@ -377,7 +516,7 @@
       <section id="history" hidden>
         <div class="stage-intro">
           <div>
-            <p class="label">02 / 04 &nbsp; Session history</p>
+            <p class="label">02 / 05 &nbsp; Session history</p>
             <h1>A missing <em>message.</em></h1>
             <p>Recover a missing tool result between B and C. Watch which sequences change.</p>
           </div>
@@ -413,6 +552,76 @@
           </div>
           <div class="note" id="change" aria-live="polite"></div>
         </div>
+        <div class="deep pair">
+          <div>
+            <h2>How the order is stored</h2>
+            <p>
+              Each event gets the next number in the store and keeps it. Here A to D are 4 to 7, and X is 9 because the
+              existing fork took 8. A session is a list of number ranges in a balanced tree.
+            </p>
+            <div id="ranges" aria-live="polite"></div>
+            <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/session/order.rs">session/order.rs</a>
+          </div>
+          <div>
+            <h2>What one insert writes</h2>
+            <p>Measured on a small store with this example. No earlier body, keyword list or vector is written again.</p>
+            <table class="ledger" aria-label="What one insert writes">
+              <thead><tr><th scope="col">Part</th><th scope="col">Written</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Segment</th><td>48 bytes: a header and the compressed body of X</td></tr>
+                <tr><th scope="row">Keywords</th><td>2 lists, for “recovered” and “output”</td></tr>
+                <tr><th scope="row">Embeddings</th><td>1 entry in the queue, unless you supply the vector</td></tr>
+                <tr><th scope="row">Session order</th><td>2 tree nodes and the root of revision 9</td></tr>
+                <tr><th scope="row">Change log</th><td>1 change under cursor 9</td></tr>
+                <tr><th scope="row">A, B, C and D</th><td>0 bodies, 0 keyword lists, 0 vectors</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="deep">
+          <h2>When two writers meet</h2>
+          <p>
+            An insert names the revision it was planned on, both neighbors and an operation ID. The engine checks them inside
+            the transaction, so a stale plan never lands in the wrong place.
+          </p>
+          <ol class="steps">
+            <li>
+              <h3>The session moved on</h3>
+              <p>Someone else wrote to session S first. The insert fails with <code>revision or position changed</code>. Read the gap again, then send it with the new revision.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/session.rs">session.rs</a>
+            </li>
+            <li>
+              <h3>The reply got lost</h3>
+              <p>Send the same insert again. The engine finds the operation ID, returns the first result with <code>replay: true</code> and writes nothing.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/session.rs">session.rs</a>
+            </li>
+            <li>
+              <h3>The ID means something else</h3>
+              <p>The same operation ID with different content fails with <code>operation ID reused</code>. An importer can build the ID from its source and never insert twice.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/session.rs">session.rs</a>
+            </li>
+          </ol>
+        </div>
+        <div class="deep pair">
+          <div>
+            <h2>What a follower sees</h2>
+            <p>
+              The change names the gap and both revisions. A client that holds revision 7 puts X between B and C. Any other
+              client loads the page again. Try it yourself with the <a class="guide" href="https://github.com/l-ndr/linked-flow/blob/main/docs/revisions.md">guide to edits and forks</a>.
+            </p>
+          </div>
+          <pre>{
+  "kind": "inserted",
+  "cursor": 9,
+  "session_id": "S",
+  "previous_revision": 7,
+  "revision": 9,
+  "entity_id": "X",
+  "after": "B",
+  "before": "C",
+  "depth": 3
+}</pre>
+        </div>
         <div class="below">
           <span>Select an event to inspect its position.</span
           ><a class="more" href="#search">Explore filtered search <span data-icon="arrow"></span></a>
@@ -421,7 +630,7 @@
       <section id="search" hidden>
         <div class="stage-intro">
           <div>
-            <p class="label">03 / 04 &nbsp; Filtered search</p>
+            <p class="label">03 / 05 &nbsp; Filtered search</p>
             <h1>How results <em>rank.</em></h1>
             <p>Narrow the matching sessions before scoring keywords, embeddings, and recency.</p>
           </div>
@@ -459,6 +668,13 @@
                 <option>Newest</option>
               </select></label
             >
+            <label
+              >Recency half-life<select id="life">
+                <option value="14">14 days</option>
+                <option value="3">3 days</option>
+                <option value="60">60 days</option>
+              </select></label
+            >
           </div>
           <div class="results">
             <div class="row">
@@ -469,6 +685,68 @@
           </div>
           <div id="formula" class="note"></div>
         </div>
+        <div class="deep">
+          <h2>Before the score</h2>
+          <p>A search is a plan over several small indexes. Each one rules out events so that the next has less to do.</p>
+          <ol class="steps">
+            <li>
+              <h3>Filters come first</h3>
+              <p>A filter on a metadata value is a bitmap, so combining several is fast. When few events are left, the engine looks each one up directly in place of scanning an index.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/filter.rs">search/filter.rs</a>
+            </li>
+            <li>
+              <h3>Words keep their positions</h3>
+              <p>For each word, a batch stores which events have it and where. Positions make phrases work. Body and metadata have separate positions, so no phrase runs from one into the other.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search.rs">search.rs</a>
+            </li>
+            <li>
+              <h3>Old lists get packed</h3>
+              <p>New lists go into a small open tree. A full tree is closed, then packed into compressed blocks that aim to fit a 4 KiB page. A small Bloom filter lets a search skip most trees that lack the word.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/postings/packed.rs">search/postings/packed.rs</a>
+            </li>
+            <li>
+              <h3>Neighbors merge</h3>
+              <p>Up to 16 packed trees become one, so a search has fewer to open. Searches already running keep the trees they started with.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/postings/packed/merge.rs">search/postings/packed/merge.rs</a>
+            </li>
+            <li>
+              <h3>Vectors shrink</h3>
+              <p>Each coordinate becomes one signed byte. Your processor’s AVX2 or Arm dot product instructions compare them, with plain code where neither exists.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/vector/dot.rs">search/vector/dot.rs</a>
+            </li>
+            <li>
+              <h3>Shared events count once</h3>
+              <p>Forks share events, so a match is scored once. With an organization or owner filter, the result lists it in each matching session at its position there.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/search/filter.rs">search/filter.rs</a>
+            </li>
+          </ol>
+        </div>
+        <div class="deep pair">
+          <div>
+            <h2>One embedding, three sizes</h2>
+            <p>An embedding has 384 numbers. The store keeps a compact copy for scoring and a tiny one for shortlists.</p>
+            <table class="ledger" aria-label="Size of one embedding">
+              <thead><tr><th scope="col">Form</th><th scope="col">Bytes</th><th scope="col">Used for</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">As you send it</th><td><code>1,536</code></td><td>384 floats of 4 bytes</td></tr>
+                <tr><th scope="row">In the index</th><td><code>388</code></td><td>Scoring: 384 signed bytes and the inverse norm</td></tr>
+                <tr><th scope="row">As a signature</th><td><code>64</code></td><td>Shortlists: 384 sign bits, the time and the event number</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h2>The score, written out</h2>
+            <p>With a half-life of 14 days, a new match counts 1.75 times, a two-week-old one 1.375 times.</p>
+            <pre>relevance = 1 / (60 + keyword rank)
+          + 1 / (60 + vector rank)
+boost     = 1 + 0.75 × 2^(−age / half-life)
+score     = relevance × boost</pre>
+            <p>
+              Equal values share a rank. Ranks are used in place of raw values because word counts and cosines have no common
+              scale. <a class="guide" href="https://github.com/l-ndr/linked-flow/blob/main/docs/engine.md#retrieval-and-embeddings">Limits and query options</a> are in the engine guide.
+            </p>
+          </div>
+        </div>
         <div class="below">
           <span>Explore individual ranking signals or combine them in Hybrid. Similarities are illustrative.</span
           ><a class="more" href="#storage">Inspect disk storage <span data-icon="arrow"></span></a>
@@ -477,9 +755,9 @@
       <section id="storage" hidden>
         <div class="stage-intro">
           <div>
-            <p class="label">04 / 04 &nbsp; Storage</p>
+            <p class="label">04 / 05 &nbsp; Storage</p>
             <h1>Inside a <em>segment.</em></h1>
-            <p>Inspect the frames written by two appends in a local store.</p>
+            <p>Inspect the frames written by two appends in a local store, and the catalog that points to them.</p>
           </div>
           <button id="catalog" class="secondary"><span data-icon="book"></span>Catalog layout</button>
         </div>
@@ -514,8 +792,163 @@
             counts bytes in the decoded frame, including both endpoints.
           </div>
         </div>
+        <div class="deep pair">
+          <div>
+            <h2>The 16-byte header</h2>
+            <p>These are the real bytes of the block you selected above. Numbers start with their lowest byte.</p>
+            <div id="header" aria-live="polite"></div>
+            <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage/log.rs">storage/log.rs</a>
+          </div>
+          <div>
+            <h2>From an ID to a body</h2>
+            <p>
+              The catalog turns the event ID into a number, and the number into a record. That record says which segment, where
+              the frame starts, how long it is, and which bytes of the decoded frame to take.
+            </p>
+            <p>
+              The engine reads that one frame, compares the checksum, unpacks it and cuts out the entry. Metadata comes from the
+              catalog, so an edit never touches this file.
+            </p>
+          </div>
+        </div>
+        <div class="deep">
+          <h2>What the catalog holds</h2>
+          <p>
+            <code>index.redb</code> is one file of sorted tables, and every write changes them in one transaction. These are the main ones.
+          </p>
+          <table class="ledger" aria-label="Main tables of the catalog">
+              <thead><tr><th scope="col">Table</th><th scope="col">Finds</th><th scope="col">What it keeps</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>entity_ids</code></th><td>Event ID</td><td>The event’s number in the store</td></tr>
+                <tr><th scope="row"><code>events</code></th><td>Event number</td><td>Session, parent, kind, time, a hash for retries and the place of the body</td></tr>
+                <tr><th scope="row"><code>order_roots</code></th><td>Session and revision</td><td>The top of the tree that holds the order at that revision</td></tr>
+                <tr><th scope="row"><code>metadata</code></th><td>Event number</td><td>The fields and their revision</td></tr>
+                <tr><th scope="row"><code>fields</code></th><td>Field, value and block</td><td>A bitmap of the events that have that value</td></tr>
+                <tr><th scope="row"><code>postings.*</code></th><td>Word, time and batch</td><td>The events with the word and its positions</td></tr>
+                <tr><th scope="row"><code>vectors</code></th><td>Time and event number</td><td>The 388-byte embedding</td></tr>
+                <tr><th scope="row"><code>recent_previews</code></th><td>Session</td><td>Up to ten snippets of 120 characters</td></tr>
+                <tr><th scope="row"><code>changes</code></th><td>Cursor</td><td>The session and the positions that changed</td></tr>
+              </tbody>
+            </table>
+          <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage.rs">storage.rs</a>
+        </div>
+        <div class="deep">
+          <h2>If the process stops halfway</h2>
+          <p>Only the catalog commit counts. Opening the store again brings the segment back to the last one.</p>
+          <table class="ledger" aria-label="What happens after a crash">
+              <thead><tr><th scope="col">It stopped</th><th scope="col">After you reopen the store</th><th scope="col">What to do</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">While writing frames</th><td>The extra bytes lie past the recorded end, and are cut off.</td><td>Send the write again.</td></tr>
+                <tr><th scope="row">After the sync, before the commit</th><td>The same. The body was on disk but nothing pointed to it.</td><td>Send the write again.</td></tr>
+                <tr><th scope="row">After the commit, before the reply</th><td>The write is there, complete.</td><td>Send the same append or insert again. It returns <code>replay: true</code>.</td></tr>
+                <tr><th scope="row">With a disk error</th><td>The engine refuses more writes until you reopen the store.</td><td>Fix the disk, reopen, then check what was saved.</td></tr>
+              </tbody>
+            </table>
+          <p>
+            If a segment is shorter than the catalog says, the store does not open. Losing committed data is never repaired in
+            silence. Run <code>lf work.lfdb verify</code> to check the catalog and every frame.
+          </p>
+        </div>
+        <div class="deep">
+          <h2>The life of a segment</h2>
+          <p>A store keeps one segment open at a time.</p>
+          <ol class="steps">
+            <li>
+              <h3>Active</h3>
+              <p>New frames go to the end. Nothing before the end changes. At about 32 MiB the engine starts the next file.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage/log.rs">storage/log.rs</a>
+            </li>
+            <li>
+              <h3>Sealed</h3>
+              <p>The file never changes again. It can stay on the local disk for good.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage.rs">storage.rs</a>
+            </li>
+            <li>
+              <h3>Archived, if you choose</h3>
+              <p>The engine checks every frame, uploads the file, records that in the catalog and only then deletes the local copy. Search still works from the catalog. Opening an old event fetches just the frames it needs.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/storage.rs">storage.rs</a>
+            </li>
+          </ol>
+          <p>
+            Back up the catalog and its segments together, since neither works without the other. See
+            <a class="guide" href="https://github.com/l-ndr/linked-flow/blob/main/docs/operations.md">operations and recovery</a>.
+          </p>
+        </div>
         <div class="below">
           <span>Sample from docs/events.jsonl with one reply on a fork</span
+          ><a class="more" href="#patterns">See the design patterns <span data-icon="arrow"></span></a>
+        </div>
+      </section>
+      <section id="patterns" hidden>
+        <div class="stage-intro">
+          <div>
+            <p class="label">05 / 05 &nbsp; Design patterns</p>
+            <h1>Small code, <em>known patterns.</em></h1>
+            <p>Twelve well-known patterns carry the engine. Pick one to see the problem, the code and the cost.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="choices" role="group" aria-label="Design patterns"></div>
+          <div class="pattern" aria-live="polite"></div>
+        </div>
+        <div class="deep">
+          <h2>One insert, pattern by pattern</h2>
+          <p>
+            The late tool result X from the <a class="guide" href="#history">history example</a> passes through seven of
+            them, in this order.
+          </p>
+          <table class="ledger" aria-label="Patterns that one insert uses">
+            <thead><tr><th scope="col">Pattern</th><th scope="col">What happens to X</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Command</th><td>The call becomes a <code>Write::Insert</code> value that can wait in a queue.</td></tr>
+              <tr><th scope="row">Group commit</th><td>It joins other waiting writes, or starts at once if there are none.</td></tr>
+              <tr><th scope="row">Idempotent receiver</th><td>The engine looks up its operation ID. A known one returns the saved reply and stops here.</td></tr>
+              <tr><th scope="row">Optimistic concurrency</th><td>Revision 7 is still current, and B and C are still neighbors.</td></tr>
+              <tr><th scope="row">Persistent tree</th><td>Two new nodes put X between B and C. The old root still gives revision 7.</td></tr>
+              <tr><th scope="row">Transactional change log</th><td>The change that followers read goes into the same transaction.</td></tr>
+              <tr><th scope="row">Commit point</th><td>The body is synced to the segment. Then the catalog commits, and X exists.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="deep">
+          <h2>One idea, used four times</h2>
+          <p>
+            Write new data beside the old, then switch to it in one transaction. Readers that started earlier keep what they had,
+            and a crash before the switch changes nothing they can see.
+          </p>
+          <table class="ledger" aria-label="Where new data is written beside the old">
+            <thead><tr><th scope="col">Part</th><th scope="col">Written beside the old</th><th scope="col">The switch</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Bodies</th><td>Frames after the end of the segment</td><td>The recorded end of the segment</td></tr>
+              <tr><th scope="row">Order</th><td>New tree nodes</td><td>The root of the new revision</td></tr>
+              <tr><th scope="row">Keywords</th><td>A packed tree, built outside the writer lock</td><td>The transaction that replaces the old tree</td></tr>
+              <tr><th scope="row">Archive</th><td>A copy of the segment in object storage</td><td>The number of the last archived segment</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="deep">
+          <h2>What stays outside</h2>
+          <p>The engine is small because it leaves these to the program around it.</p>
+          <ol class="steps">
+            <li>
+              <h3>Threads</h3>
+              <p>The library starts none. Your program calls <code>index_pending</code> and <code>compact_postings</code> when it has time. The optional server has a worker for both.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/server/src/text_index.rs">server/src/text_index.rs</a>
+            </li>
+            <li>
+              <h3>Network and overload</h3>
+              <p>HTTP, tokens and limits live in the server. Searches, uploads and reads each have their own limit, so slow searches cannot crowd out the rest. Past a limit it answers 503 and the client tries again.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/server/src/main.rs">server/src/main.rs</a>
+            </li>
+            <li>
+              <h3>Models and permissions</h3>
+              <p>You supply the embeddings, and your service decides who may read. Owner and organization only narrow a search.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/SECURITY.md">SECURITY.md</a>
+            </li>
+          </ol>
+        </div>
+        <div class="below">
+          <span>Code shortened with … from the linked files</span
           ><a class="more" href="#architecture">Back to architecture <span data-icon="arrow"></span></a>
         </div>
       </section>

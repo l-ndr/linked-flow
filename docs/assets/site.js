@@ -116,22 +116,24 @@ forks.disabled = false;
 forks.addEventListener('input', compare);
 compare();
 
-const copy = document.querySelector('#copy-command');
-const code = document.querySelector('#commands');
-let timer;
-copy.addEventListener('click', async () => {
-  const label = copy.querySelector('span');
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    label.textContent = 'Copied';
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(code);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
-    label.textContent = 'Selected';
-  }
-  clearTimeout(timer);
-  timer = setTimeout(() => label.textContent = 'Copy', 2200);
+document.querySelectorAll('.snippet').forEach(snippet => {
+  const copy = snippet.querySelector('button');
+  const code = snippet.querySelector('code');
+  let timer;
+  copy.addEventListener('click', async () => {
+    const label = copy.querySelector('span');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      label.textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      label.textContent = 'Selected';
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => label.textContent = 'Copy', 2200);
+  });
 });
 document.documentElement.classList.add('enhanced');
