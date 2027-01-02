@@ -27,7 +27,10 @@ try {
         'unexpected horizontal scroll'
       );
     await checkWidth();
+    const shown = (s) => page.locator(s).isVisible();
+    assert.ok((await shown('[data-path="write"]')) && !(await shown('[data-path="read"]')));
     await click('#read');
+    assert.ok((await shown('[data-path="read"]')) && !(await shown('[data-path="write"]')));
     assert.equal(await text('.detail h2'), 'Metadata');
     await click('#play');
     await page.clock.fastForward(3750);
@@ -48,7 +51,9 @@ try {
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await click('nav a[href="#history"]');
     assert.equal(await text('#context-line'), 'C → D · 15 tokens');
+    assert.match(await text('#ranges'), /4–7/);
     await click('#repair');
+    assert.match(await text('#ranges'), /4–5 · 9 · 6–7/);
     assert.deepEqual(await page.locator('.chain').allTextContents(), ['ABCDX', 'ABXCD', 'ABC', 'ABXC']);
     assert.equal(await text('#context-line'), 'X → C → D · 18 tokens');
     await page.locator('#budget').press('Home');
@@ -62,6 +67,9 @@ try {
     assert.deepEqual(await page.locator('.chain').allTextContents(), ['ABCD', 'ABCD', 'ABC']);
     await click('nav a[href="#search"]');
     await checkWidth();
+    assert.match(await page.locator('.hit .why').first().textContent(), /Recency × 1\.68/);
+    await page.selectOption('#life', '3');
+    assert.match(await page.locator('.hit .why').first().textContent(), /Recency × 1\.(47|60)/);
     const filter = (name, value) => page.selectOption('#' + name, { label: value });
     await filter('org', 'Orbit');
     await filter('owner', 'Maya');
@@ -79,7 +87,9 @@ try {
     await click('nav a[href="#storage"]');
     assert.match(await text('#block pre'), /121 B[\s\S]*144 B/);
     assert.match(await text('#block'), /91–143 · Assistant/);
+    assert.match(await text('#header'), /89 00 00 00/);
     await click('.blocks button[data-id="2"]');
+    assert.match(await text('#header'), /35 00 00 00/);
     assert.match(await text('#block pre'), /137 B[\s\S]*37 B[\s\S]*28 B/);
     await checkWidth();
     await click('#catalog');

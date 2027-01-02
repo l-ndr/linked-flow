@@ -65,11 +65,13 @@ em { font-family: Newsreader, Georgia, serif; font-weight: 420; color: var(--gre
 h1 em { font-size: 1.08em; white-space: nowrap; }
 .intro p { margin: 20px auto 0; font-size: clamp(18px, 1.4vw, 20px); color: var(--mute); max-width: 625px; text-wrap: balance; }
 .primary {
-  margin-top: 30px; justify-content: center; height: 49px; border-radius: 8px;
+  justify-content: center; height: 49px; border-radius: 8px;
   font-size: 16px; font-weight: 550; gap: 18px;
   background: var(--green); color: white; padding: 0 23px;
   transition: background-color .2s;
 }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 30px; margin-top: 30px; }
+.actions .text-link { margin-top: 0; }
 .primary:hover { background: #0a4036; }
 .primary svg, .text-link svg { transition: transform .2s; }
 .primary svg { transform: rotate(90deg); }
@@ -116,7 +118,7 @@ h1 em { font-size: 1.08em; white-space: nowrap; }
 #detail button { position: absolute; top: 4px; right: 4px; width: 42px; height: 42px; color: var(--mute); display: grid; place-content: center; }
 #detail p { color: var(--mute); }
 figcaption { text-align: center; color: var(--mute); font-size: 14px; margin-top: 30px; }
-.cases, html:not(.enhanced) #copy-command { display: none; }
+.cases, html:not(.enhanced) .toolbar button { display: none; }
 .enhanced .cases { display: inline-flex; gap: clamp(14px, 2.6vw, 38px); border-bottom: 1px solid var(--rule); }
 .cases button { font-weight: 520; padding: 12px 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .cases button:hover { color: var(--green); }
@@ -162,6 +164,11 @@ h3 { font-size: 21px; font-weight: 550; letter-spacing: -.035em; }
 .mechanics { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; margin-top: 64px; }
 .mechanics div { padding-top: 24px; border-top: 1px solid var(--rule); }
 .mechanics p { line-height: 1.7; }
+.mechanics .text-link { margin-top: 12px; }
+.fit { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8%; align-self: center; color: var(--mute); }
+.fit h3 { color: var(--ink); }
+.fit ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.fit li { padding: 13px 0; line-height: 1.6; border-bottom: 1px solid var(--rule); }
 table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; }
 th, td { font-weight: 500; padding: 19px 0; border-bottom: 1px solid var(--rule); }
 th:first-child { text-align: left; }
@@ -175,6 +182,8 @@ tbody { font-size: 22px; }
 pre, code, .toolbar { font: 500 13px/1.85 var(--mono); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 details pre { background: #eef2eb; margin-top: 12px; padding: 14px; border-radius: 5px; }
+.lede + .lede { margin-top: 14px; }
+.snippets { display: grid; gap: 22px; }
 .snippet { background: #142c29; color: #fafdfb; border-radius: 12px; overflow: hidden; align-self: start; }
 .toolbar { padding: 11px 24px; border-bottom: 1px solid #ffffff21; color: #d1e0d9; justify-content: space-between; }
 .toolbar button { color: #fff; padding: 3px; font-family: 'DM Sans', sans-serif; font-weight: 520; font-size: 14px; }
@@ -208,7 +217,9 @@ footer span { margin-right: auto; }
   h1 { font-size: clamp(34px, 10.9vw, 60px); line-height: 1.12; }
   h1 em { display: block; font-size: 1.15em; padding-top: 6px; }
   .intro p { font-size: 17px; line-height: 1.55; max-width: 480px; margin-top: 14px; text-wrap: pretty; }
-  .primary { margin-top: 24px; height: 46px; font-size: 15px; }
+  .primary { height: 46px; font-size: 15px; }
+  .actions { margin-top: 24px; gap: 14px 24px; }
+  .fit { grid-template-columns: 1fr; gap: 30px; }
   .example { margin: 30px 0 38px; }
   .traces { display: none; }
   .narrow { display: block; }
@@ -230,7 +241,7 @@ footer span { margin-right: auto; }
   .text-link { margin-top: 17px; }
   pre, code { font-size: 12px; }
   .snippet pre, .toolbar { padding-inline: 17px; }
-  footer { gap: 12px; font-size: 12px; }
+  footer { gap: 12px 16px; flex-wrap: wrap; font-size: 12px; }
   footer .brand img { width: 103px; }
   thead th { font-size: 13px; }
   tbody { font-size: 19px; }

@@ -165,6 +165,7 @@ function render() {
   $('#output').innerHTML = reading ? icon('layers') + 'Ranked results' : icon('pulse') + 'Change stream';
   $('#read').setAttribute('aria-pressed', reading);
   $('#write').setAttribute('aria-pressed', !reading);
+  all('[data-path]').forEach((el) => (el.hidden = (el.dataset.path === 'read') !== reading));
   all('.node').forEach((n, i) => n.setAttribute('aria-pressed', selection === i));
   $('.inspect').dataset.id = $('.wires').dataset.id = selection;
   $('.symbol').innerHTML = icon(layer.icon);
@@ -291,6 +292,36 @@ const events = {
   D: ['Follow-up', 'Should we reuse the request ID?', 8],
   X: ['Tool result', 'Recovered output', 3],
 };
+// Each event's number in the store that this example was run on.
+const sequence = { A: 4, B: 5, C: 6, D: 7, X: 9 };
+// The runs of consecutive numbers, which is how the engine stores an order.
+function ranges(ids) {
+  const runs = [];
+  for (const id of ids) {
+    const n = sequence[id],
+      last = runs.at(-1);
+    if (last && last[1] + 1 === n) last[1] = n;
+    else runs.push([n, n]);
+  }
+  return runs.map(([a, b]) => (a === b ? a : a + '–' + b)).join(' · ');
+}
+function ledger(label, head, rows) {
+  const columns = head.map((name) => '<th scope="col">' + name + '</th>').join('');
+  return (
+    '<table class="ledger" aria-label="' +
+    label +
+    '"><thead><tr>' +
+    columns +
+    '</tr></thead><tbody>' +
+    rows
+      .map(
+        ([name, ...rest]) =>
+          '<tr><th scope="row">' + name + '</th>' + rest.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>'
+      )
+      .join('') +
+    '</tbody></table>'
+  );
+}
 let repaired = false;
 function chains(selected) {
   const rows = [
@@ -327,6 +358,22 @@ function chains(selected) {
         '</div>'
     )
     .join('');
+  const orders = [
+    ['S at revision 7', 'ABCD'],
+    ['Existing fork', 'ABC'],
+  ];
+  if (repaired) orders.push(['S at revision 9', 'ABXCD'], ['New fork', 'ABXC']);
+  $('#ranges').innerHTML =
+    ledger(
+      'Stored order',
+      ['Session', 'Event numbers'],
+      orders.map(([name, ids]) => [name, '<code>' + ranges(ids) + '</code>'])
+    ) +
+    '<p>' +
+    (repaired
+      ? 'The insert cut one range in two and added two tree nodes. The new fork shares one of them and adds its own. Revision 7 still reads as before.'
+      : 'One range needs no tree node at all. Insert X to see the range split.') +
+    '</p>';
   function choose(id) {
     all('[data-event]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.event === id));
     const position = (ids) => (ids.includes(id) ? ids.indexOf(id) + 1 : 'Absent');
@@ -337,7 +384,9 @@ function chains(selected) {
       events[id][0] +
       '</h2><p>“' +
       events[id][1] +
-      '”</p><pre>Physical position   ' +
+      '”</p><pre>Number in the store ' +
+      sequence[id] +
+      '\nPhysical position   ' +
       position(rows[0][2]) +
       '\nSession position    ' +
       position(rows[1][2]) +
@@ -420,7 +469,7 @@ const samples = [
     'T',
     3,
   ],
-  ['Orbit', 'Maya', 'Leo', 'Is it safe to resubmit a declined transaction?', 15, 0.85, 'S', 8],
+  ['Orbit', 'Maya', 'Leo', 'Is it safe to resubmit a declined transaction?', 15, 0.85, 'S', 9],
 ].map(([org, owner, author, body, days, cos, session, rev]) => {
   const matches = body
     .toLowerCase()
@@ -435,8 +484,10 @@ function search() {
     ['org', 'owner', 'author'].every((k) => !$('#' + k).value || $('#' + k).value === r[k])
   );
   const shown = eligible.filter((r) => rank !== 'Keyword' || r.terms > 0);
+  const place = (r, k) => 1 + eligible.filter((s) => s[k] > r[k]).length;
+  const boost = (r) => 1 + 0.75 * Math.pow(2, -r.days / Number($('#life').value));
   function score(r) {
-    const reciprocal = (k) => (r[k] ? 1 / (61 + eligible.filter((s) => s[k] > r[k]).length) : 0);
+    const reciprocal = (k) => (r[k] ? 1 / (60 + place(r, k)) : 0);
     switch (rank) {
       case 'Newest':
         return -r.days;
@@ -445,8 +496,13 @@ function search() {
       case 'Embedding':
         return r.cos;
       default:
-        return (reciprocal('terms') + reciprocal('cos')) * (1 + 0.75 * Math.pow(2, -r.days / 14));
+        return (reciprocal('terms') + reciprocal('cos')) * boost(r);
     }
+  }
+  // The same sum in words, so that a score can be checked by hand.
+  function why(r) {
+    const words = r.terms ? 'Keyword rank ' + place(r, 'terms') : 'No keyword match';
+    return words + ' · Vector rank ' + place(r, 'cos') + ' · Recency × ' + boost(r).toFixed(2);
   }
   shown.sort((a, b) => score(b) - score(a) || a.days - b.days);
   $('#count').textContent =
@@ -477,7 +533,9 @@ function search() {
             ' · ' +
             r.days +
             (r.days === 1 ? ' day' : ' days') +
-            ' ago</p></div><div>' +
+            ' ago</p>' +
+            (rank === 'Hybrid' ? '<p class="why">' + why(r) + '</p>' : '') +
+            '</div><div>' +
             r.org +
             ' · ' +
             r.session +
@@ -502,7 +560,7 @@ function search() {
     icon('info') +
     {
       Hybrid:
-        'Hybrid adds 1 / (60 + rank) for each matching channel. The recency bonus starts at 75% and halves every 14 days by default.',
+        'Hybrid adds 1 / (60 + rank) for each matching channel. The recency bonus starts at 75% and halves with each half-life, 14 days by default.',
       Keyword:
         'This view shows raw word counts before rank fusion. Every query term must match and repeated words add to the count.',
       Embedding:
@@ -516,7 +574,24 @@ $('#clear').onclick = () => {
   all('select').forEach((s) => (s.selectedIndex = 0));
   search();
 };
+// The headers of the two blocks, as the sample store has them.
+const headers = [
+  ['89 00 00 00', 137, '90 00 00 00', 144, 'c7 b1 50 a8'],
+  ['35 00 00 00', 53, '1c 00 00 00', 28, '7f 38 d3 d7'],
+];
 function block(i) {
+  const [size, total, length, decoded, checksum] = headers[i];
+  const code = (bytes) => '<code>' + bytes + '</code>';
+  $('#header').innerHTML = ledger(
+    'Header of block ' + (i + 1),
+    ['Bytes', 'Value', 'Meaning'],
+    [
+      ['0–3', code('4c 46 42 31'), 'The letters LFB1'],
+      ['4–7', code(size), 'Header and frame: ' + total + ' bytes'],
+      ['8–11', code(length), 'Decoded data: ' + decoded + ' bytes'],
+      ['12–15', code(checksum), 'CRC32 of the compressed bytes'],
+    ]
+  );
   all('.blocks button').forEach((el, j) => el.setAttribute('aria-pressed', j === i));
   $('#block').innerHTML =
     '<div class="key">LFB1 · Block ' +
