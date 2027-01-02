@@ -610,6 +610,208 @@ function block(i) {
       : '<h3>0–33 · User</h3><p>Investigate the retry logic</p><h3>34–90 · Tool result</h3><p>Two duplicate requests during a timeout</p><h3>91–143 · Assistant</h3><p>Do you want to retry with the same request ID?</p>');
 }
 all('.blocks button').forEach((el, i) => (el.onclick = () => block(i)));
+// Each line of code is as it stands in the file, and … marks what is left out.
+const patterns = [
+  {
+    name: 'Single writer, many readers',
+    problem: 'Reads must not wait for a write, and must never see half of one.',
+    use: 'One lock guards everything that a write changes. A read opens a snapshot of the catalog, so a long search and an import run side by side.',
+    cost: 'Writes happen one group at a time, and one process owns the store.',
+    known: 'SQLite in WAL mode, LMDB',
+    file: 'engine.rs',
+    code: `pub struct Engine {
+    pub(crate) db: Database,
+    pub(crate) writer: Mutex<Writer>,
+    pub(crate) group: group::Group,
+    …
+    _lock: File,
+}`,
+  },
+  {
+    name: 'Command',
+    problem: 'Five kinds of change need the same queue, checks and commit.',
+    use: 'Each change is a plain value. The engine can hold it, measure it and put it in a group with others. One match hands it to the function that knows how to apply it.',
+    cost: 'A new kind of change touches the enum and that match.',
+    known: 'Editors with undo, job queues',
+    file: 'model.rs',
+    code: `pub enum Write {
+    Start(Start),
+    Insert(Uuid, Box<Insert>),
+    Patch(Uuid, Patch),
+    Update(Uuid, Update),
+    Append(Uuid, Batch),
+}`,
+  },
+  {
+    name: 'Group commit',
+    problem: 'A disk sync is slow, and every durable write needs one.',
+    use: 'The first caller leads and commits for everyone who is waiting. When it is done it hands the lead to the oldest waiter. Rust runs this drop even if the leader panics, so nobody waits forever.',
+    cost: 'Under load a write can wait up to 250 µs for company.',
+    known: 'PostgreSQL, MySQL',
+    file: 'storage/group.rs',
+    code: `impl Drop for Leader<'_> {
+    fn drop(&mut self) {
+        let mut state = self.group.state.lock();
+        if let Some((_, next)) = state.waiting.replies.pop_front() {
+            if next.try_send(Reply::Collect).is_err() {
+                …
+            }
+        } else {
+            state.active = false;
+            …
+        }
+    }
+}`,
+  },
+  {
+    name: 'Commit point',
+    problem: 'Bodies and catalog are separate files. A crash can come between them.',
+    use: 'The bodies are synced first. The catalog then commits in one transaction that also records the new end of the segment. Bytes past that end do not count and are cut off at the next open.',
+    cost: 'A write with a body syncs two files.',
+    known: 'Write-ahead logs',
+    file: 'engine.rs',
+    code: `writer.file.write_all(&pending)?;
+writer.file.sync_data()?;
+m.tail += pending.len() as u64;
+…
+save_manifest(&tx, &m)?;
+tx.commit()?;
+writer.m = m;`,
+  },
+  {
+    name: 'Fail-stop',
+    problem: 'After a failed commit, nobody knows what reached the disk.',
+    use: 'The writer marks itself failed before it starts and clears the mark only on success. An error, or a panic, leaves the mark in place. Every later write is refused until the store is opened again, which checks what is really there.',
+    cost: 'One disk error stops writes until you reopen.',
+    known: 'PostgreSQL after a failed fsync',
+    file: 'engine.rs',
+    code: `pub(crate) fn commit(&mut self, tx: WriteTransaction) -> Result<()> {
+    self.failed = true;
+    tx.commit()?;
+    self.failed = false;
+    Ok(())
+}`,
+  },
+  {
+    name: 'Optimistic concurrency',
+    problem: 'Two agents can change the same session at the same time.',
+    use: 'Nobody locks a session. An insert names the revision it was planned on and both neighbors, and an append names the last event. The engine compares them inside the transaction. The one that comes second gets a conflict and changes nothing.',
+    cost: 'The caller has to read again and retry.',
+    known: 'If-Match in HTTP, version columns in SQL',
+    file: 'session.rs',
+    code: `for (n, expected) in neighbors.into_iter().zip([x.after, x.before]) {
+    if ids.get(expected.as_u128())?.map(|v| v.value()) != Some(n) {
+        return Err(Fault::Conflict("neighbors changed").into());
+    }
+}`,  },
+  {
+    name: 'Idempotent receiver',
+    problem: 'A reply gets lost, so the client sends the same insert again.',
+    use: 'The engine saves each insert’s reply under its operation ID, with a hash of the request. The same request gets the saved reply. A different request with that ID is a conflict. Appends work the same way, with the event ID.',
+    cost: 'One small record for each insert.',
+    known: 'Idempotency keys in payment APIs',
+    file: 'session.rs',
+    code: `if let Some(entry) = ops.get(key)? {
+    let (digest, reply): ([u8; 32], Vec<u8>) = unpack(entry.value())?;
+    …
+    let mut out: Value = serde_json::from_slice(&reply)?;
+    out["replay"] = json!(true);
+    return Ok(out);
+}`,
+  },
+  {
+    name: 'Persistent tree',
+    problem: 'A fork and an old revision must keep their order when a session changes.',
+    use: 'Tree nodes never change. An insert makes new nodes on the path to the change and points to the old ones for the rest. Fork, append and insert all go through one function, which splits the tree and joins the parts.',
+    cost: 'Old nodes stay, because old revisions stay readable.',
+    known: 'Git, Clojure’s collections',
+    file: 'session/order.rs',
+    code: `let (prefix, suffix) = b.split(root, at)?;
+…
+let left = b.join(prefix, run)?;
+b.join(left, suffix)?
+…
+b.persist(next)?;`,
+  },
+  {
+    name: 'Sealed runs',
+    problem: 'Keyword lists arrive in small pieces, but a search wants them packed together.',
+    use: 'New lists go into a small open tree. Once it is closed, a worker packs it, and later merges neighbors. It prepares the result without the writer lock and holds the lock only to publish.',
+    cost: 'Some lists are written two or three times in the background.',
+    known: 'RocksDB, Cassandra',
+    file: 'search/postings/packed.rs',
+    code: `let mut writer = self.writer.lock();
+writer.ready()?;
+let tx = self.db.begin_write()?;
+builder.publish(&tx, first)?;
+writer.commit(tx)?;`,
+  },
+  {
+    name: 'Transactional change log',
+    problem: 'A follower must not miss a change, or hear of one that never happened.',
+    use: 'The change is a row in the same transaction as the session itself. Both are saved or neither is. A notification only says “look again”, so losing one loses no change.',
+    cost: 'The log keeps one row for each change.',
+    known: 'The outbox pattern',
+    file: 'session.rs',
+    code: `tx.open_table(SESSIONS)?
+    .insert(s.id.as_u128(), pack(s)?.as_slice())?;
+…
+tx.open_table(CHANGES)?
+    .insert(m.seq, (s.id.as_u128(), first, s.depth))?;`,
+  },
+  {
+    name: 'Ports and adapters',
+    problem: 'Old segments may live in S3, but the database should not depend on a cloud.',
+    use: 'The engine asks for two things: store this object, and read this range. The crate brings a version for a directory. The server brings one for S3. You can write your own.',
+    cost: 'The engine cannot use what only one service offers.',
+    known: 'Storage drivers',
+    file: 'storage/log.rs',
+    code: `pub trait Archive: Send + Sync {
+    …
+    fn put(&self, key: &str, data: Vec<u8>) -> Result<()>;
+    fn range(&self, key: &str, offset: u64, len: usize) -> Result<Vec<u8>>;
+}`,
+  },
+  {
+    name: 'Strategy',
+    problem: 'The fastest way to compare vectors depends on the processor.',
+    use: 'The engine asks the processor once per search and picks a function. All of them give the same whole number, so results do not depend on the machine. A test compares the chosen one with the plain code.',
+    cost: 'The fast versions need unsafe Rust.',
+    known: 'Math and compression libraries',
+    file: 'search/vector/dot.rs',
+    code: `pub(crate) fn select() -> Kernel {
+    …
+    if std::arch::is_x86_feature_detected!("avx2") {
+        return x86;
+    }
+    scalar
+}`,
+  },
+];
+$('.choices').innerHTML = patterns.map((p) => '<button>' + p.name + '</button>').join('');
+function pattern(i) {
+  const p = patterns[i];
+  all('.choices button').forEach((el, j) => el.setAttribute('aria-pressed', j === i));
+  const source = 'https://github.com/l-ndr/linked-flow/blob/main/crates/linkedflow/src/' + p.file;
+  const part = (title, text) => '<h3>' + title + '</h3><p>' + text + '</p>';
+  $('.pattern').innerHTML =
+    '<div><h2>' +
+    p.name +
+    '</h2>' +
+    part('The problem', p.problem) +
+    part('In LinkedFlow', p.use) +
+    part('What it costs', p.cost) +
+    part('Also known from', p.known) +
+    '</div><div><pre tabindex="0" aria-label="Code from ' +
+    p.file +
+    '"></pre><a class="source" href="' +
+    source +
+    '">' +
+    p.file +
+    '</a></div>';
+  $('.pattern pre').textContent = p.code;
+}
+all('.choices button').forEach((el, i) => (el.onclick = () => pattern(i)));
 function navigate() {
   const links = all('nav a');
   const link = links.find((a) => a.hash === location.hash) || links[0];
@@ -633,4 +835,5 @@ window.addEventListener('hashchange', navigate);
 chains('C');
 search();
 block(0);
+pattern(0);
 navigate();

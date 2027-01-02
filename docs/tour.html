@@ -242,6 +242,14 @@
       .ledger td { color: var(--mute); font-weight: 450; }
       .ledger code { color: var(--ink); overflow-wrap: anywhere; }
       .ledger + p { margin-top: 18px; }
+      .choices { display: flex; flex-wrap: wrap; gap: 9px; padding: 24px 0; }
+      .choices button { height: 37px; padding: 0 15px; font-size: 14px; border-radius: 19px; border: 1px solid var(--rule); }
+      .choices button:hover { background: var(--soft); }
+      .choices button[aria-pressed="true"] { background: var(--active); color: var(--active-ink); border-color: var(--active); }
+      .pattern { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px 6%; padding: 30px 0 34px; border-top: 1px solid var(--rule); }
+      .pattern h3 { font-size: 16px; margin-top: 20px; }
+      .pattern p { margin-top: 6px; font-size: 15px; line-height: 1.62; }
+      .pattern pre { margin: 0; font-size: 12px; overflow-x: auto; white-space: pre; }
       .hit .why { font: 500 12px/1.6 var(--mono); }
       details { margin-top: 18px; border: 0; }
       summary { color: var(--green); font-size: 17px; letter-spacing: -.02em; padding: 12px 0 0; }
@@ -304,7 +312,9 @@
         .below { font-size: 13px; }
         .study { display: block; }
         .deep { padding-top: 34px; }
-        .steps, .pair { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+        .steps, .pair, .pattern { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+        .choices { gap: 7px; }
+        .choices button { height: 35px; padding: 0 12px; font-size: 13px; }
         .ledger :is(th, td) { font-size: 14px; padding-right: 11px; }
         .ledger th code { font-size: 11.5px; overflow-wrap: normal; }
         .study > .canvas { padding: 24px 0; }
@@ -340,6 +350,7 @@
           <a href="#history">History</a>
           <a href="#search">Search</a>
           <a href="#storage">On disk</a>
+          <a href="#patterns">Patterns</a>
         </nav>
         <div class="tools">
           <button id="notes" aria-label="Design notes">
@@ -355,7 +366,7 @@
       <section id="architecture">
         <div class="stage-intro">
           <div>
-            <p class="label">01 / 04 &nbsp; Engine tour</p>
+            <p class="label">01 / 05 &nbsp; Engine tour</p>
             <h1>Inside <em>LinkedFlow.</em></h1>
             <p>Trace a message from a write to disk or follow a search back to the conversation.</p>
           </div>
@@ -505,7 +516,7 @@
       <section id="history" hidden>
         <div class="stage-intro">
           <div>
-            <p class="label">02 / 04 &nbsp; Session history</p>
+            <p class="label">02 / 05 &nbsp; Session history</p>
             <h1>A missing <em>message.</em></h1>
             <p>Recover a missing tool result between B and C. Watch which sequences change.</p>
           </div>
@@ -619,7 +630,7 @@
       <section id="search" hidden>
         <div class="stage-intro">
           <div>
-            <p class="label">03 / 04 &nbsp; Filtered search</p>
+            <p class="label">03 / 05 &nbsp; Filtered search</p>
             <h1>How results <em>rank.</em></h1>
             <p>Narrow the matching sessions before scoring keywords, embeddings, and recency.</p>
           </div>
@@ -744,7 +755,7 @@ score     = relevance × boost</pre>
       <section id="storage" hidden>
         <div class="stage-intro">
           <div>
-            <p class="label">04 / 04 &nbsp; Storage</p>
+            <p class="label">04 / 05 &nbsp; Storage</p>
             <h1>Inside a <em>segment.</em></h1>
             <p>Inspect the frames written by two appends in a local store, and the catalog that points to them.</p>
           </div>
@@ -865,6 +876,79 @@ score     = relevance × boost</pre>
         </div>
         <div class="below">
           <span>Sample from docs/events.jsonl with one reply on a fork</span
+          ><a class="more" href="#patterns">See the design patterns <span data-icon="arrow"></span></a>
+        </div>
+      </section>
+      <section id="patterns" hidden>
+        <div class="stage-intro">
+          <div>
+            <p class="label">05 / 05 &nbsp; Design patterns</p>
+            <h1>Small code, <em>known patterns.</em></h1>
+            <p>Twelve well-known patterns carry the engine. Pick one to see the problem, the code and the cost.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="choices" role="group" aria-label="Design patterns"></div>
+          <div class="pattern" aria-live="polite"></div>
+        </div>
+        <div class="deep">
+          <h2>One insert, pattern by pattern</h2>
+          <p>
+            The late tool result X from the <a class="guide" href="#history">history example</a> passes through seven of
+            them, in this order.
+          </p>
+          <table class="ledger" aria-label="Patterns that one insert uses">
+            <thead><tr><th scope="col">Pattern</th><th scope="col">What happens to X</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Command</th><td>The call becomes a <code>Write::Insert</code> value that can wait in a queue.</td></tr>
+              <tr><th scope="row">Group commit</th><td>It joins other waiting writes, or starts at once if there are none.</td></tr>
+              <tr><th scope="row">Idempotent receiver</th><td>The engine looks up its operation ID. A known one returns the saved reply and stops here.</td></tr>
+              <tr><th scope="row">Optimistic concurrency</th><td>Revision 7 is still current, and B and C are still neighbors.</td></tr>
+              <tr><th scope="row">Persistent tree</th><td>Two new nodes put X between B and C. The old root still gives revision 7.</td></tr>
+              <tr><th scope="row">Transactional change log</th><td>The change that followers read goes into the same transaction.</td></tr>
+              <tr><th scope="row">Commit point</th><td>The body is synced to the segment. Then the catalog commits, and X exists.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="deep">
+          <h2>One idea, used four times</h2>
+          <p>
+            Write new data beside the old, then switch to it in one transaction. Readers that started earlier keep what they had,
+            and a crash before the switch changes nothing they can see.
+          </p>
+          <table class="ledger" aria-label="Where new data is written beside the old">
+            <thead><tr><th scope="col">Part</th><th scope="col">Written beside the old</th><th scope="col">The switch</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Bodies</th><td>Frames after the end of the segment</td><td>The recorded end of the segment</td></tr>
+              <tr><th scope="row">Order</th><td>New tree nodes</td><td>The root of the new revision</td></tr>
+              <tr><th scope="row">Keywords</th><td>A packed tree, built outside the writer lock</td><td>The transaction that replaces the old tree</td></tr>
+              <tr><th scope="row">Archive</th><td>A copy of the segment in object storage</td><td>The number of the last archived segment</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="deep">
+          <h2>What stays outside</h2>
+          <p>The engine is small because it leaves these to the program around it.</p>
+          <ol class="steps">
+            <li>
+              <h3>Threads</h3>
+              <p>The library starts none. Your program calls <code>index_pending</code> and <code>compact_postings</code> when it has time. The optional server has a worker for both.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/server/src/text_index.rs">server/src/text_index.rs</a>
+            </li>
+            <li>
+              <h3>Network and overload</h3>
+              <p>HTTP, tokens and limits live in the server. Searches, uploads and reads each have their own limit, so slow searches cannot crowd out the rest. Past a limit it answers 503 and the client tries again.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/crates/server/src/main.rs">server/src/main.rs</a>
+            </li>
+            <li>
+              <h3>Models and permissions</h3>
+              <p>You supply the embeddings, and your service decides who may read. Owner and organization only narrow a search.</p>
+              <a class="source" href="https://github.com/l-ndr/linked-flow/blob/main/SECURITY.md">SECURITY.md</a>
+            </li>
+          </ol>
+        </div>
+        <div class="below">
+          <span>Code shortened with … from the linked files</span
           ><a class="more" href="#architecture">Back to architecture <span data-icon="arrow"></span></a>
         </div>
       </section>

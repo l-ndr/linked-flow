@@ -1,5 +1,6 @@
 // Opens the offline tour in Chrome at two widths and exercises its controls.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -95,6 +96,19 @@ try {
     await click('#catalog');
     await click('#close');
     await click('#storage a.more');
+    const choices = page.locator('.choices button');
+    assert.equal(await choices.count(), 12);
+    for (const choice of await choices.all()) {
+      await choice.click();
+      assert.equal(await text('.pattern h2'), await choice.textContent());
+      const file = '../../../crates/linkedflow/src/' + (await text('.pattern .source'));
+      const source = (await readFile(new URL(file, import.meta.url), 'utf8')).split('\n').map((s) => s.trim());
+      const code = (await text('.pattern pre')).split('\n').map((s) => s.trim());
+      // The tour quotes the engine, so a quote that no longer stands there is out of date.
+      for (const line of code) assert.ok(line === '…' || source.includes(line), file + ' has no line: ' + line);
+      await checkWidth();
+    }
+    await click('#patterns a.more');
     await page.waitForSelector('#architecture');
     assert.deepEqual(errors, []);
     console.log('Passed at ' + width + 'px');
